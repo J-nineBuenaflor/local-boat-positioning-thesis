@@ -6,32 +6,19 @@ Undergraduate thesis project, B.S. Computer Engineering, Adamson University.
 
 ## Team
 
-- **J-nine Buenaflor**: team lead & system architect
+- **J-nine Buenaflor**: team lead
 - **Jason Nicolas**
 
 This is a clean public copy of our team's working repository.
 
 ## Architecture
 
-```
-Boat Tag (UWB Blink) ──> 4x Slave Anchors (UWB RX) ──ESP-NOW──> Shore Station (LilyGO T3-S3) ──USB Serial──> Raspberry Pi
-                                                                                                                │
-                                             ┌───────────────────────────┴───────────────────────────┐
-                                             │                                                       │
-                                        TimescaleDB                                               MariaDB
-                                 (raw_anchor_timestamps,                                 (position_logs, sessions,
-                                    anchor_positions)                                        setpoint tables)
-                                             │                                                       │
-                                             └───────────────────────────┬───────────────────────────┘
-                                                                         │
-                                                               Node.js server.js
-                                                              (spawns Python Chan 
-                                                             Algorithm natively)
-                                                                         │
-                                                                WebSocket Broadcast
-                                                                         │
-                                                                  React Frontend
-```
+![System architecture](docs/architecture.png)
+
+- **Boat tag** (ESP32 + DWM3000 UWB, BNO055 compass, L298N + 2 thrusters) ranges with **3 anchors** (ESP32 + DWM3000) using DS-TWR and computes its own position.
+- Positions go over **ESP-NOW long range** to the **shore station** (LilyGO T3-S3), a radio relay connected to the Pi over USB serial.
+- **Raspberry Pi 5** (control station): a serial bridge reads the USB port and posts to the **Node.js + Express** backend, which stores live positions in **TimescaleDB** and logs/setpoints in **MariaDB**.
+- The **dashboard** in the operator's web browser gets live updates over **WebSocket**.
 
 ## Features
 
