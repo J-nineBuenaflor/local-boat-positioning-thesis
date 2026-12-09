@@ -1,0 +1,6 @@
+node_modules/
+client/build/
+logs/
+*.log
+.env
+__pycache__/

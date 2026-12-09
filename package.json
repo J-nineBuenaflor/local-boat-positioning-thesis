@@ -1,0 +1,32 @@
+{
+  "name": "boat-positioning-system",
+  "version": "1.0.0",
+  "description": "Real-time boat positioning system with maritime map, waypoints, and history tracking",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && cd client && npm install && cd ../server && npm install",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "client": "cd client && npm start",
+    "server": "cd server && npm run dev",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start"
+  },
+  "keywords": [
+    "boat",
+    "maritime",
+    "positioning",
+    "navigation",
+    "react",
+    "nodejs"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "mariadb": "^3.5.2",
+    "mysql2": "^3.22.0"
+  }
+}

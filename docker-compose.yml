@@ -1,0 +1,70 @@
+services:
+
+  mariadb:
+    image: mariadb:11.8.6
+    container_name: navigation-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_USER: ${DB_ROOT_USER}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mariadata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      
+  timescaledb:
+    image: timescale/timescaledb:2.19.3-pg17
+    container_name: navigation-timescaledb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${TS_USER}
+      POSTGRES_PASSWORD: ${TS_PASSWORD}
+      POSTGRES_DB: ${TS_DB}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TS_USER} -d ${TS_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: . # Change to "." if your server package.json is in the root folder
+      dockerfile: Dockerfile
+    container_name: navigation-server
+    restart: unless-stopped
+    privileged: true # Required for accessing serial devices
+    # Commented out on Windows: Dockerfile creates /dev/ttyACM0 via socat + win-serial-proxy.js
+    # Uncomment on Linux/Raspberry Pi if passing the USB device directly
+    # devices:
+    #   - "/dev/ttyACM0:/dev/ttyACM0"
+    group_add:
+      - "dialout" # Add the container to the dialout group for serial access
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file:
+      - ./client/.env
+      - .env
+    environment:
+      TS_HOST: timescaledb
+      DB_HOST: mariadb
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      mariadb:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  mariadata:

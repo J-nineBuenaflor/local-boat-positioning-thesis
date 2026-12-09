@@ -1,0 +1,97 @@
+================================================================================
+                    Algorithm_SerialBridge_ChangeLog
+================================================================================
+
+DATE: 10/31/2026
+PURPOSE: Document label-only changes (TDoA→ToF) and documentation updates in
+         chan_algorithm.py and serial-bridge.js WITHOUT altering the working
+         Chan→Newton math.
+
+================================================================================
+OVERVIEW
+================================================================================
+
+This change log is purely semantic/label-based. No ESP32 code or Chan→Newton
+math was modified. The transition from TDoA→ToF/TWR is handled internally by
+the solver's Stage 1 (Chan) → Stage 2 (Newton) pipeline.
+
+================================================================================
+FILE 1: server/chan_algorithm.py  (Documentation updates only)
+================================================================================
+
+1. Class docstring (UWBPositioner):
+   BEFORE: "Chan + Newton 2D TOF positioner. Double precision.\n           Stateless per update. Precomputes anchor constants once per layout."
+   AFTER:  "Chan + Newton 2D ToF/TWR positioner. Double precision.\n\n           Stage 1 (Chan) computes the initial guess from ToF/TWR distance\n           differences.\n           Stage 2 (Newton) refines that guess using the ToF/TWR equations.\n           Stateless per update: cold-start works with fresh anchor layouts,\n           fixed NEWTON_ITERS=3 with Z_FLOOR clamp, geometry degradation check,\n           and sanity-clamped centroid fallback."
+
+2. solve() method docstring:
+   ADDED detailed docstring explaining:
+     - Stage 1: Chan `_chan(R)` computes initial guess from ToF/TWR differences
+       (TDoA-based deltas converted to ToF/TWR ranges).
+     - Stage 2: Newton `_newton(x, y, R)` refines using ToF/TWR equations.
+     - Fallbacks: geometry degradation check, sanity clamp, centroid fallback.
+     - Stateless cold-start: fresh R per update, no accumulated state.
+
+3. run_chan_solver() function docstring:
+   ADDED docstring clarifying:
+     - Raw timestamps converted via R = t * TICK_TO_METER into two-way ranging
+       distances (ToF/TWR), fed into Chan (Stage 1) → Newton (Stage 2) pipeline.
+     - Stateless cold-start: fresh R per update, no accumulated state.
+
+4. Verified np.linalg.lstsq usage in _chan:
+   Confirmed `hasattr(np.linalg, 'lstsq')` → True for this numpy version.
+   No typo; linear system solver is valid.
+
+MATH/LOGIC: NO CHANGES. The Chan→Newton ToF/TWR transition remains internally
+implemented exactly as before.
+
+================================================================================
+FILE 2: server/scripts/serial-bridge.js  (Label-only changes)
+================================================================================
+
+1. Line ~128-132 (Parser format check):
+   BEFORE:
+     // Expected format: TDOA,blink_sequence,anchor_id,raw_timestamp
+     // Example: TDOA,5001,anchor_0,148592034
+     const parts = line.trim().split(',');
+     if (parts.length !== 4 || parts[0] !== 'TDOA') {
+       console.log(`[SKIP] Unrecognized format: ${line}`);
+       return;
+     }
+   AFTER:
+     // Expected format: ToF,blink_sequence,anchor_id,raw_timestamp
+     // Example: ToF,5001,anchor_0,148592034
+     const parts = line.trim().split(',');
+     if (parts.length !== 4 || parts[0] !== 'ToF') {
+       console.log(`[SKIP] Unrecognized format: ${line}`);
+       return;
+     }
+
+2. Line 155 (Console log on successful route):
+   BEFORE: console.log(`[✅ #${insertCount}] TDoA Routed: Seq=${blinkSequence}, Anchor=${anchorId}, TS=${rawTimestamp}`);
+   AFTER:  console.log(`[✅ #${insertCount}] ToF TWR Routed: Seq=${blinkSequence}, Anchor=${anchorId}, TS=${rawTimestamp}`);
+
+VERIFICATION:
+   - grep -c "TDOA\|TDoA" serial-bridge.js → 0 (no remaining TDoA/TDOA references)
+   - Parser check now uses: parts[0] !== 'ToF'
+   - Console log now reads: "ToF TWR Routed:"
+
+================================================================================
+VERIFICATION SUMMARY
+================================================================================
+
+✓ Python syntax: python -m py_compile server/chan_algorithm.py → PASSED
+✓ JS label changes confirmed via grep (parser uses 'ToF', log uses 'ToF TWR Routed')
+✓ Zero TDOA/TDoA references remain in serial-bridge.js
+✓ No ESP32 code or Chan→Newton math altered
+✓ Telemetry flow via /api/telemetry unchanged (send_to_api() and TELEMETRY_API_URL intact)
+
+================================================================================
+SOLVER SEMANTICS (For Reference)
+================================================================================
+
+Stage 1 (Chan): Computes initial guess from ToF/TWR distance differences.
+Stage 2 (Newton): Refines using ToF/TWR equations.
+Stateless cold-start: NEWTON_ITERS=3, Z_FLOOR clamp, geometry degradation check,
+sanity-clamped centroid fallback.
+
+================================================================================

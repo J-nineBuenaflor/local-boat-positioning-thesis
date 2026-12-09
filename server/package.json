@@ -1,0 +1,21 @@
+{
+  "name": "boat-positioning-server",
+  "version": "1.0.0",
+  "description": "Backend server for boat positioning system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "verify-db": "node scripts/verify-database.js",
+    "update-schema": "node scripts/update-database-schema.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.1",
+    "express": "^4.18.2",
+    "mysql2": "^3.9.1",
+    "pg": "^8.20.0",
+    "serialport": "^13.0.0",
+    "ws": "^8.16.0"
+  }
+}

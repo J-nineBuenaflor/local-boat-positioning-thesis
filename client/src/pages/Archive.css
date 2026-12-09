@@ -1,0 +1,21 @@
+.archive-page {
+  padding: 2rem;
+  background: white;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.archive-header {
+  margin-bottom: 1.5rem;
+}
+
+.archive-header h2 {
+  font-size: 1.5rem;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.archive-description {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
